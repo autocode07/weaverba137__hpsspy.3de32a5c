@@ -1,0 +1,52 @@
+# Compiled files
+*.py[cod]
+
+# C extensions
+*.so
+
+# Packages
+*.egg
+*.egg-info
+dist/
+build/
+eggs
+parts
+bin/
+var
+sdist
+MANIFEST
+develop-eggs
+.installed.cfg
+lib/
+lib64/
+__pycache__
+
+# Sphinx
+_build
+_static
+_generated
+
+# Installer logs
+pip-log.txt
+
+# Unit test / coverage reports
+htmlcov/
+.coverage
+.tox
+nosetests.xml
+
+# Translations
+*.mo
+
+# Mr Developer
+.mr.developer.cfg
+.project
+.pydevproject
+
+# Other
+.*.swp
+*~
+.nfs*
+
+# Mac OSX
+.DS_Store
