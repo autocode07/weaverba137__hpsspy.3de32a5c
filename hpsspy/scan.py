@@ -425,8 +425,6 @@ def extract_directory_name(filename):
     """
     d = os.path.dirname(filename)
     basefile = os.path.basename(filename).rsplit('.', 1)[0]  # remove .tar
-    if not d:
-        return basefile
     prefix = d.replace('/', '_') + '_'
     try:
         i = basefile.index(prefix)
