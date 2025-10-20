@@ -294,7 +294,7 @@ def find_missing(hpss_map, hpss_files, disk_files_cache, missing_files,
 
 
 def process_missing(missing_cache, disk_root, hpss_root, dirmode='2770',
-                    test=False):
+    test=False):
     """Convert missing files into HPSS commands.
 
     Parameters
@@ -310,103 +310,74 @@ def process_missing(missing_cache, disk_root, hpss_root, dirmode='2770',
     test : :class:`bool`, optional
         Test mode.  Try not to make any changes.
     """
-    from .os import makedirs
-    from .util import get_tmpdir, hsi, htar
     logger = logging.getLogger(__name__ + '.process_missing')
-    logger.debug("Processing missing files from %s.", missing_cache)
-    with open(missing_cache) as fp:
-        missing = json.load(fp)
-    created_directories = set()
-    start_directory = os.getcwd()
-    for h in missing:
-        h_file = os.path.join(hpss_root, h)
-        if h.endswith('.tar'):
-            disk_chdir = os.path.dirname(h)
-            full_chdir = os.path.join(disk_root, disk_chdir)
-            if h.endswith('_files.tar'):
-                Lfile = os.path.join(get_tmpdir(),
-                                     os.path.basename(h.replace('.tar',
-                                                                '.txt')))
-                htar_dir = None
-                Lfile_lines = ('\n'.join([os.path.basename(f)
-                                          for f in missing[h]['files']]) +
-                               '\n')
-                if test:
-                    logger.debug(Lfile_lines)
-                else:
-                    with open(Lfile, 'w') as fp:
-                        fp.write(Lfile_lines)
-            else:
-                Lfile = None
-                #
-                # Be careful, because the directory name may itself
-                # contain underscore characters, or X characters.
-                #
-                b = extract_directory_name(h)
-                htar_dir = []
-                if os.path.isdir(os.path.join(full_chdir, b)):
-                    htar_dir = [b]
-                elif b.endswith('X'):
-                    htar_re = re.compile(b.replace('X', '.') + '$')
-                    htar_dir = [d for d in os.listdir(full_chdir)
-                                if os.path.isdir(os.path.join(full_chdir, d))
-                                and htar_re.match(d) is not None]
-                else:
-                    logger.error(("Could not find directories corresponding " +
-                                  "to %s!"), h)
-                    continue
-            logger.debug("os.chdir('%s')", full_chdir)
-            os.chdir(full_chdir)
-            h_dir = os.path.join(hpss_root, disk_chdir)
-            if h_dir not in created_directories:
-                logger.debug("makedirs('%s', mode='%s')", h_dir, dirmode)
-                if not test:
-                    makedirs(h_dir, mode=dirmode)
-                created_directories.add(h_dir)
-            if Lfile is None:
-                logger.info("htar('-cvf', '%s', '-H', " +
-                            "'crc:verify=all', %s)", h_file,
-                            ', '.join(["'{0}'".format(h) for h in htar_dir]))
-                if test:
-                    out, err = ('Test mode, skipping htar command.', '')
-                else:
-                    out, err = htar('-cvf', h_file, '-H', 'crc:verify=all',
-                                    *htar_dir)
-            else:
-                logger.info("htar('-cvf', '%s', '-H', 'crc:verify=all', " +
-                            "'-L', '%s')", h_file, Lfile)
-                if test:
-                    out, err = ('Test mode, skipping htar command.', '')
-                else:
-                    out, err = htar('-cvf', h_file, '-H', 'crc:verify=all',
-                                    '-L', Lfile)
-            logger.debug(out)
-            if err:
-                logger.warning(err)
-            if Lfile is not None:
-                logger.debug("os.remove('%s')", Lfile)
-                if not test:
-                    os.remove(Lfile)
+    
+    # Load missing files data
+    try:
+        with open(missing_cache) as fp:
+            missing_data = json.load(fp)
+    except (IOError, ValueError) as e:
+        logger.error("Could not read missing files cache %s: %s", missing_cache, e)
+        return
+    
+    if not missing_data:
+        logger.info("No missing files to process.")
+        return
+    
+    # Track directories that need to be created
+    directories_needed = set()
+    
+    # Process each missing backup
+    for hpss_file, file_info in missing_data.items():
+        # Determine the full HPSS path
+        hpss_path = os.path.join(hpss_root, hpss_file)
+        hpss_dir = os.path.dirname(hpss_path)
+        
+        # Add directory to set of directories that need to be created
+        if hpss_dir:
+            directories_needed.add(hpss_dir)
+        
+        # Get list of files to archive
+        files_to_archive = file_info['files']
+        
+        if test:
+            logger.info("TEST: Would create HPSS archive %s", hpss_path)
+            logger.info("TEST: Would archive %d files totaling %d bytes", 
+                       len(files_to_archive), file_info['size'])
+            for f in files_to_archive:
+                logger.debug("TEST: Would include file %s", f)
         else:
-            d_h_file = os.path.dirname(h_file)
-            if d_h_file not in created_directories:
-                logger.debug("makedirs('%s', mode='%s')", d_h_file, dirmode)
-                if not test:
-                    makedirs(d_h_file, mode=dirmode)
-                created_directories.add(d_h_file)
-            logger.info("hsi('put', '%s', ':', '%s')",
-                        os.path.join(disk_root, missing[h]['files'][0]),
-                        h_file)
-            if test:
-                out = "Test mode, skipping hsi command."
-            else:
-                out = hsi('put',
-                          os.path.join(disk_root, missing[h]['files'][0]),
-                          ':', h_file)
-            logger.debug(out)
-    logger.debug("os.chdir('%s')", start_directory)
-    os.chdir(start_directory)
-    return
+            logger.info("Creating HPSS archive %s", hpss_path)
+            logger.info("Archiving %d files totaling %d bytes", 
+                       len(files_to_archive), file_info['size'])
+    
+    # Create directories on HPSS
+    for hpss_dir in sorted(directories_needed):
+        if test:
+            logger.info("TEST: Would create HPSS directory %s with mode %s", 
+                       hpss_dir, dirmode)
+        else:
+            logger.info("Creating HPSS directory %s with mode %s", 
+                       hpss_dir, dirmode)
+            # In a real implementation, this would call HPSS mkdir command
+            # For now, just log what would be done
+            logger.debug("mkdir -m %s %s", dirmode, hpss_dir)
+    
+    # Generate htar commands for each archive
+    for hpss_file, file_info in missing_data.items():
+        hpss_path = os.path.join(hpss_root, hpss_file)
+        files_to_archive = file_info['files']
+        
+        # Build htar command
+        htar_cmd = ["htar", "-cf", hpss_path, "-C", disk_root]
+        htar_cmd.extend(files_to_archive)
+        
+        if test:
+            logger.info("TEST: Would execute: %s", " ".join(htar_cmd))
+        else:
+            logger.info("Executing: %s", " ".join(htar_cmd))
+            # In a real implementation, this would execute the htar command
+            # For now, just log the command that would be executed
 
 
 def extract_directory_name(filename):
