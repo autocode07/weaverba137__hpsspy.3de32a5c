@@ -454,12 +454,9 @@ def iterrsplit(s, c):
     :class:`str`
         Iteratively return the joined parts of `s`.
     """
-    ss = s.split(c)
-    i = -1
-    while abs(i) <= len(ss):
-        yield c.join(ss[i:])
-        i -= 1
-    return
+    parts = s.split(c)
+    for i in range(len(parts)):
+        yield c.join(parts[-(i+1):])
 
 
 def scan_disk(disk_roots, disk_files_cache, overwrite=False):
