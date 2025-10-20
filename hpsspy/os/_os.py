@@ -133,7 +133,7 @@ def mkdir(path, mode=None):
     exception.
     """
     if mode is None:
-        out = hsi('mkdir', path)
+        pass
     else:
         out = hsi('mkdir', '-m', mode, path)
     if out.startswith('**'):
