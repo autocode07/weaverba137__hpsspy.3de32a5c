@@ -176,9 +176,9 @@ def stat(path, follow_symlinks=True):
         m = linere.match(f)
         if m is None:
             if f.endswith(':'):
-                lspath = f.strip(': ')
-            else:
                 raise HpssOSError("Could not match line!\n{0}".format(f))
+            else:
+                lspath = f.strip(': ')
         else:
             g = m.groups()
             files.append(HpssFile(lspath, *g))
