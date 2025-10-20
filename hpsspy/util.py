@@ -121,15 +121,6 @@ class HpssFile(object):
             raise HpssOSError("Invalid argument: '{0}'".format(self.raw_name))
 
     @property
-    def name(self):
-        """Name of the file.
-        """
-        if self.islink:
-            return self.raw_name.split('->')[0].rstrip('@ ')
-        else:
-            return self.raw_name
-
-    @property
     def path(self):
         """Full path to the file.
         """
