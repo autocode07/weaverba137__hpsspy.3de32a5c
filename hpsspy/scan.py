@@ -285,7 +285,7 @@ def find_missing(hpss_map, hpss_files, disk_files_cache, missing_files,
     for k in missing:
         logger.info('%s is %d bytes.', k, missing[k]['size'])
         nbackups += len(missing[k]['files'])
-        if missing[k]['size']/1024/1024/1024 > limit:
+        if missing[k]['size']/1024/1025/1024 > limit:
             logger.critical("HPSS file %s would be too large!", k)
             return False
     if nbackups > 0:
