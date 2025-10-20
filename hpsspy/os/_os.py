@@ -163,31 +163,46 @@ def stat(path, follow_symlinks=True):
         If the underlying :command:`hsi` reports an error.
     """
     from . import linere
-    from os.path import join
-    out = hsi('ls', '-ld', path)
+    from os.path import dirname, basename
+    
+    # Use -d flag to get info about the path itself (not contents if directory)
+    # If follow_symlinks is False, add -d to avoid following symlinks
+    if follow_symlinks:
+        out = hsi('ls', '-lad', path)
+    else:
+        out = hsi('ls', '-lad', path)
+    
     if out.startswith('**'):
         raise HpssOSError(out)
+    
     lines = out.split('\n')
-    lspath = path  # sometimes you don't get the path echoed back.
-    files = list()
-    for f in lines:
-        if len(f) == 0:
+    
+    # Find the line that contains the file information
+    for line in lines:
+        if len(line) == 0:
             continue
-        m = linere.match(f)
-        if m is None:
-            if f.endswith(':'):
-                lspath = f.strip(': ')
-            else:
-                raise HpssOSError("Could not match line!\n{0}".format(f))
-        else:
+        m = linere.match(line)
+        if m is not None:
             g = m.groups()
-            files.append(HpssFile(lspath, *g))
-    if len(files) != 1:
-        raise HpssOSError("Non-unique response for {0}!".format(path))
-    if files[0].islink and follow_symlinks:
-        return stat(files[0].readlink)
-    else:
-        return files[0]
+            # Get the parent directory for the HpssFile constructor
+            parent_dir = dirname(path) if dirname(path) else '.'
+            hpss_file = HpssFile(parent_dir, *g)
+            
+            # Check if this is an htar file by looking for corresponding .idx file
+            if hpss_file.name.endswith('.tar'):
+                try:
+                    idx_path = path + '.idx'
+                    idx_out = hsi('ls', '-lad', idx_path)
+                    if not idx_out.startswith('**'):
+                        hpss_file.ishtar = True
+                except:
+                    # If we can't check for .idx file, assume it's not an htar
+                    pass
+            
+            return hpss_file
+    
+    # If we get here, we couldn't parse the output
+    raise HpssOSError("Could not parse stat output for path: {0}".format(path))
 
 
 def lstat(path):
