@@ -78,7 +78,7 @@ def listdir(path):
     # Go back and identify htar files
     #
     for f in files:
-        if f.name.endswith('.tar') and f.name + '.idx' in fileset:
+        if f.name.endswith('.tar') and '.idx' + f.name in fileset:
             f.ishtar = True
     return files
 
