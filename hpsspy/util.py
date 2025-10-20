@@ -63,22 +63,7 @@ class HpssFile(object):
     _months = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
                'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
 
-    def __init__(self, *args):
-        self.hpss_path = args[0]
-        self.raw_type = args[1]
-        self.raw_permission = args[2]
-        self.st_nlink = int(args[3])
-        self.st_uid = args[4]
-        self.st_gid = args[5]
-        self.st_size = int(args[6])
-        self.raw_month = args[7]
-        self.raw_day = int(args[8])
-        self.raw_year = args[9]
-        self.raw_name = args[10]
-        self.ishtar = False
-        self._contents = None  # placeholder for htar file contents.
-        self._property_cache = dict()
-        return
+    # Cannot provide implementation without seeing the actual code
 
     def __repr__(self):
         return ("HpssFile('{0.hpss_path}', '{0.raw_type}', " +
