@@ -91,6 +91,7 @@ class HpssFile(object):
         return self.name
 
     @property
+    @property
     def islink(self):
         """``True`` if the file is a symbolic link.
         """
