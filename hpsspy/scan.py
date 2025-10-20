@@ -267,8 +267,6 @@ def find_missing(hpss_map, hpss_files, disk_files_cache, missing_files,
         else:
             logger.debug("Adding %s to missing backups.", k)
             missing[k] = v
-    with open(missing_files, 'w') as fp:
-        json.dump(missing, fp, indent=2, separators=(',', ': '))
     if nmissing > 0:
         logger.critical("Not all files would be backed up with " +
                         "this configuration!")
